@@ -1,0 +1,18 @@
+# secrets: never commit these
+*.key
+*.pem
+id_rsa*
+id_ed25519*
+*.vault_pass
+vault_pass*
+.env
+*token*
+# python / ansible
+__pycache__/
+*.pyc
+*.retry
+.ansible/
+ansible-venv/
+# editor
+*.swp
+.vscode/
