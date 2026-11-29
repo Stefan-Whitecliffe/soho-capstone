@@ -1,0 +1,5 @@
+---
+rfc1918_alias: RFC1918
+port_aliases: {}
+firewall_rules: []
+remove_default_lan_rules: false

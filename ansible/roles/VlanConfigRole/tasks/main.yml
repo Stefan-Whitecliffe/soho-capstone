@@ -1,0 +1,50 @@
+---
+# Creates each data VLAN on the trunk, assigns it as a pfSense interface with a static address,
+# and enables a DHCP scope. All values are data (group_vars/all.yml), so adding a VLAN is a
+# one-line change (NFR4 scalability).
+
+- name: Ensure the management VLAN exists on the trunk
+  pfsensible.core.pfsense_vlan:
+    interface: "{{ parent_interface }}"
+    vlan_id: "{{ mgmt.vlan_id }}"
+    descr: Management
+    state: present
+
+- name: Ensure each data VLAN exists on the trunk
+  pfsensible.core.pfsense_vlan:
+    interface: "{{ parent_interface }}"
+    vlan_id: "{{ item.vlan_id }}"
+    descr: "{{ item.descr }}"
+    state: present
+  loop: "{{ vlans }}"
+  loop_control:
+    label: "VLAN {{ item.vlan_id }} {{ item.descr }}"
+
+- name: Ensure each VLAN is an enabled pfSense interface with a static IPv4 address
+  pfsensible.core.pfsense_interface:
+    descr: "{{ item.descr }}"
+    interface: "{{ parent_interface }}.{{ item.vlan_id }}"
+    enable: true
+    ipv4_type: static
+    ipv4_address: "{{ item.address }}"
+    ipv4_prefixlen: "{{ item.prefixlen }}"
+    blockbogons: false
+    blockpriv: false
+    state: present
+  loop: "{{ vlans }}"
+  loop_control:
+    label: "{{ item.descr }} {{ item.address }}/{{ item.prefixlen }}"
+
+- name: Ensure each VLAN has a DHCP scope
+  pfsensible.core.pfsense_dhcp_server:
+    interface: "{{ item.descr }}"
+    enable: true
+    range_from: "{{ item.dhcp_from }}"
+    range_to: "{{ item.dhcp_to }}"
+    gateway: "{{ item.address }}"
+    dnsserver:
+      - "{{ item.address }}"
+    state: present
+  loop: "{{ vlans }}"
+  loop_control:
+    label: "{{ item.descr }} {{ item.dhcp_from }}-{{ item.dhcp_to }}"

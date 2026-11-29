@@ -1,0 +1,35 @@
+---
+# pfSense firewall rule set: Table 4.3 of the Analysis and Design Report, as data.
+# Rules are created in list order, so a rule listed first is evaluated first on that interface.
+# Tokens used in source/destination:
+#   SELF       the firewall itself (pfSense "This firewall")
+#   IFACE_ADDR the pfSense address of the interface the rule is on (Interface address)
+#   NOT_RFC1918  everything outside the private ranges (the internet)
+#   any        anything
+
+rfc1918_alias: RFC1918
+
+port_aliases:
+  PORTS_ADMIN: "22 80 443"   # R1
+  PORTS_MGMT:  "22 443"      # R7
+  PORTS_WEB:   "80 443"      # R4, R9
+
+data_interfaces: [WORK, IOT, GUEST]   # interface descriptions created by VlanConfigRole
+mgmt_interface: lan                   # pfSense name of the Management (VLAN 99) interface
+
+# Set to true once R7 (admin access from the Management VLAN) is in place, so the built-in
+# "allow LAN to any" rules stop overriding R10 and the lock-out protection is replaced by R7.
+remove_default_lan_rules: false
+
+firewall_rules:
+  - { id: R1,  interfaces: [WORK, IOT, GUEST], action: block, log: true,  protocol: tcp,     destination: SELF,       destination_port: PORTS_ADMIN, descr: "Administration only from the Management VLAN" }
+  - { id: R2,  interfaces: [WORK, IOT, GUEST], action: pass,  log: false, protocol: tcp/udp, destination: IFACE_ADDR, destination_port: "53",       descr: "DNS to the pfSense resolver" }
+  - { id: R3,  interfaces: [WORK, IOT, GUEST], action: pass,  log: false, protocol: udp,     destination: any,        destination_port: "67",       source_port: "68", descr: "DHCP" }
+  - { id: R4,  interfaces: [WORK, IOT, GUEST], action: pass,  log: false, protocol: tcp,     destination: NOT_RFC1918, destination_port: PORTS_WEB,   descr: "Outbound web only" }
+  - { id: R5,  interfaces: [WORK, IOT, GUEST], action: block, log: true,  protocol: any,     destination: RFC1918,     descr: "Default deny between VLANs (FR1)" }
+  - { id: R6,  interfaces: [WORK, IOT, GUEST], action: block, log: true,  protocol: any,     destination: any,         descr: "Final default deny" }
+  - { id: R7,  interfaces: [lan],              action: pass,  log: false, protocol: tcp,     destination: SELF,       destination_port: PORTS_MGMT,  descr: "Administration and Ansible access" }
+  - { id: R8,  interfaces: [lan],              action: pass,  log: false, protocol: tcp/udp, destination: IFACE_ADDR, destination_port: "53",       descr: "DNS" }
+  - { id: R9,  interfaces: [lan],              action: pass,  log: false, protocol: tcp,     destination: NOT_RFC1918, destination_port: PORTS_WEB,   descr: "Package and repository updates" }
+  - { id: R10, interfaces: [lan],              action: block, log: true,  protocol: any,     destination: any,         descr: "Final default deny (no access into data VLANs)" }
+  - { id: R11, interfaces: [wan],              action: block, log: true,  protocol: any,     destination: any,         descr: "Inbound deny; no port forwards" }

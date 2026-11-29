@@ -1,0 +1,4 @@
+---
+# Values come from group_vars/all.yml; these defaults only keep the role usable on its own.
+parent_interface: vtnet1
+vlans: []

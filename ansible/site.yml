@@ -1,0 +1,11 @@
+---
+# Full deployment. Check first:  ansible-playbook site.yml -k --check --diff
+# Apply:                         ansible-playbook site.yml -k
+- name: Segmentation (VLANs, interfaces, DHCP) and firewall policy on pfSense
+  hosts: firewalls
+  gather_facts: false
+  roles:
+    - role: VlanConfigRole
+      tags: [vlan]
+    - role: FirewallRuleRole
+      tags: [firewall]

@@ -1,0 +1,21 @@
+# Single source of truth for the network design (Table 4.2 and Table 4.3 of the Analysis and Design Report).
+# Roles render these values into pfSense, so the deployed state and the report cannot drift apart.
+
+parent_interface: vtnet1          # pfSense trunk port towards Open vSwitch eth0
+
+# VLAN 99 (Management) is the LAN interface. It is created by hand at bootstrap (see README)
+# because Ansible reaches pfSense through it.
+mgmt:
+  vlan_id: 99
+  interface_name: lan
+  address: 10.10.99.1
+  subnet: 10.10.99.0/24
+
+# Data VLANs (Table 4.2). The role creates the VLAN, the interface and the DHCP scope for each.
+vlans:
+  - { vlan_id: 10, descr: WORK,  address: 10.10.10.1, prefixlen: 24, dhcp_from: 10.10.10.100, dhcp_to: 10.10.10.150 }
+  - { vlan_id: 20, descr: IOT,   address: 10.10.20.1, prefixlen: 24, dhcp_from: 10.10.20.100, dhcp_to: 10.10.20.150 }
+  - { vlan_id: 30, descr: GUEST, address: 10.10.30.1, prefixlen: 24, dhcp_from: 10.10.30.100, dhcp_to: 10.10.30.150 }
+
+# Static DHCP mappings and fixed hosts (design addresses). MAC addresses are filled in from the lab.
+fixed_hosts: []
