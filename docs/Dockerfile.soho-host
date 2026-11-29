@@ -1,0 +1,7 @@
+FROM ubuntu:22.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    iproute2 isc-dhcp-client iputils-ping curl iperf3 nmap netcat-openbsd \
+    openssh-client openssh-server python3 dnsutils ca-certificates dsniff \
+    && rm -rf /var/lib/apt/lists/*
+CMD ["/bin/sh"]
