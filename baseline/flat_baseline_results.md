@@ -1,4 +1,4 @@
-# Flat baseline (29 Nov 2026)
+# Flat baseline
 
 Conditions: single untagged network, no VLANs, no firewall rules beyond pfSense defaults, no SPAN mirror.
 Path: workpc (10.10.99.100) to ext1 (192.168.42.204) through pfSense, TCP port 443.
