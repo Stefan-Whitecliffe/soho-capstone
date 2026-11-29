@@ -27,4 +27,4 @@ VLANs: 10 Work 10.10.10.0/24, 20 IoT 10.10.20.0/24, 30 Guest 10.10.30.0/24, 99 M
 
 ## Security note
 
-No passwords, private keys or tokens are stored here. Do not commit them.
+No passwords, private keys or tokens are stored here.
