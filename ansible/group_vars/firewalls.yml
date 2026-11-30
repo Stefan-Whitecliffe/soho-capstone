@@ -26,6 +26,9 @@ firewall_rules:
   - { id: R2,  interfaces: [WORK, IOT, GUEST], action: pass,  log: false, protocol: tcp/udp, destination: IFACE_ADDR, destination_port: "53",       descr: "DNS to the pfSense resolver" }
   - { id: R3,  interfaces: [WORK, IOT, GUEST], action: pass,  log: false, protocol: udp,     destination: any,        destination_port: "67",       source_port: "68", descr: "DHCP" }
   - { id: R4,  interfaces: [WORK, IOT, GUEST], action: pass,  log: false, protocol: tcp,     destination: NOT_RFC1918, destination_port: PORTS_WEB,   descr: "Outbound web only" }
+  # LAB ONLY: the simulated Internet (ext1) uses a private address, so R5 would block the
+  # performance test. This rule is placed above R5 and is not part of the Table 4.3 design.
+  - { id: R4L, interfaces: [WORK], before: R5, action: pass, log: false, protocol: tcp, destination: "192.168.42.204", destination_port: "443", descr: "LAB ONLY: performance test server ext1" }
   - { id: R5,  interfaces: [WORK, IOT, GUEST], action: block, log: true,  protocol: any,     destination: RFC1918,     descr: "Default deny between VLANs (FR1)" }
   - { id: R6,  interfaces: [WORK, IOT, GUEST], action: block, log: true,  protocol: any,     destination: any,         descr: "Final default deny" }
   - { id: R7,  interfaces: [lan],              action: pass,  log: false, protocol: tcp,     destination: SELF,       destination_port: PORTS_MGMT,  descr: "Administration and Ansible access" }
