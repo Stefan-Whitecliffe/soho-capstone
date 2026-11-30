@@ -6,10 +6,12 @@ cd "$(dirname "$0")"
 install -d /var/lib/arpwatch /var/log/soho
 install -m 755 soho-alert-merger.py soho-beacon-analyser.py /usr/local/sbin/
 install -m 644 soho-arpwatch@.service soho-alert-merger.service soho-beacon-analyser.service /etc/systemd/system/
+# arpwatch rewrites its database file when it stops, so stop it BEFORE seeding the gateway binding
+systemctl stop soho-arpwatch@mon0.10 soho-arpwatch@mon0.20 soho-arpwatch@mon0.30 soho-arpwatch@mon0.99 2>/dev/null || true
 if [ -n "$GW_MAC" ]; then
-  for pair in "10 mon0.10" "20 mon0.20" "30 mon0.30" "99 mon0.99"; do
-    set -- $pair
-    printf '%s\t10.10.%s.1\t%s\t\n' "$GW_MAC" "$1" "$(date +%s)" > /var/lib/arpwatch/$2.dat
+  MAC_U=$(echo "$GW_MAC" | sed -E 's/(^|:)0([0-9a-fA-F])/\1\2/g')   # arpwatch's own unpadded format
+  for v in 10 20 30 99; do
+    printf '%s\t10.10.%s.1\t%s\t\n' "$MAC_U" "$v" "$(date +%s)" > /var/lib/arpwatch/mon0.$v.dat
   done
 fi
 systemctl daemon-reload

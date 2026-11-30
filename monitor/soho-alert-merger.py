@@ -28,8 +28,13 @@ def emit(source, severity, text):
 
 
 def follow(path):
-    """Yield new lines from a file, surviving rotation and a file that does not exist yet."""
+    """Yield new lines from a file, surviving rotation and a file that does not exist yet.
+
+    A file that already exists when we start is read from its end (only new lines).
+    A file that appears later, or is replaced, is read from its start so nothing is missed.
+    """
     f, inode = None, None
+    existed = os.path.exists(path)
     while True:
         try:
             st = os.stat(path)
@@ -38,7 +43,9 @@ def follow(path):
                     f.close()
                 f = open(path, "r")
                 inode = st.st_ino
-                f.seek(0, os.SEEK_END)
+                if existed:
+                    f.seek(0, os.SEEK_END)
+                existed = False
         except FileNotFoundError:
             time.sleep(2)
             continue
