@@ -4,7 +4,7 @@ After=mon0-setup.service
 Requires=mon0-setup.service
 
 [Service]
-ExecStart=/usr/bin/suricata -c /etc/suricata/suricata.yaml -i ens4 -k none -S /etc/suricata/soho/local.rules --set "vars.address-groups.HOME_NET=[10.10.0.0/16]" --set threshold-file=/etc/suricata/soho/threshold.config
+ExecStart=/usr/bin/suricata -c /etc/suricata/suricata.yaml -i ens4 -k none --set stream.async-oneside=true -S /etc/suricata/soho/local.rules --set "vars.address-groups.HOME_NET=[10.10.0.0/16]" --set threshold-file=/etc/suricata/soho/threshold.config
 Restart=on-failure
 RestartSec=5
 
