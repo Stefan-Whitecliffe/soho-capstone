@@ -1,0 +1,16 @@
+# SOHO capstone - custom Suricata rules (Table 4.4 of the Analysis and Design Report)
+# HOME_NET is set to 10.10.0.0/16 by soho-suricata.service. Traffic is the SPAN copy of
+# access-port ingress, so source addresses are the real VLAN addresses (no NAT).
+# Rate limits and the suppress list are in threshold.config.
+
+# 9000001  Port scan: 6 or more TCP SYNs from one internal source to internal hosts in 60 s
+alert tcp $HOME_NET any -> $HOME_NET any (msg:"SOHO 9000001 TCP SYN scan (6 SYN in 60 s)"; flags:S,12; detection_filter:track by_src, count 6, seconds 60; classtype:attempted-recon; sid:9000001; rev:1;)
+
+# 9000002  FTP brute force: 5 or more "530" (login failed) replies to one client in 60 s
+alert tcp $HOME_NET 21 -> $HOME_NET any (msg:"SOHO 9000002 FTP login failures (530 x5 in 60 s)"; flow:established,to_client; content:"530 "; depth:4; detection_filter:track by_dst, count 5, seconds 60; classtype:attempted-user; sid:9000002; rev:1;)
+
+# 9000003  SSH brute force: 5 or more SYNs to port 22 from one source in 60 s
+alert tcp any any -> $HOME_NET 22 (msg:"SOHO 9000003 SSH connection burst (5 SYN in 60 s)"; flow:to_server; flags:S,12; detection_filter:track by_src, count 5, seconds 60; classtype:attempted-admin; sid:9000003; rev:1;)
+
+# 9000004  Exfiltration (the mirror sees only the client side of outbound flows, so no flow:established; stream.async-oneside is set in the service): more than 50 MB sent from an internal host to an outside address in one session
+alert tcp $HOME_NET any -> !$HOME_NET any (msg:"SOHO 9000004 Large outbound transfer (>50 MB in one session)"; flow:to_server; stream_size:client,>,52428800; classtype:policy-violation; sid:9000004; rev:1;)

@@ -1,0 +1,11 @@
+[Unit]
+Description=SOHO beacon analyser (EVE flow records, rolling 60 min, every 5 min)
+After=soho-suricata.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/sbin/soho-beacon-analyser.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
