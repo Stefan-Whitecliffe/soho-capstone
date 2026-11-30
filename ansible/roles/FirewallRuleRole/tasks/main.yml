@@ -36,8 +36,12 @@
          else item.0.destination }}
     destination_port: "{{ item.0.destination_port | default(omit) }}"
     log: "{{ item.0.log }}"
+    before: >-
+      {{ (item.0.before ~ '_' ~ item.1 ~ ': ' ~ descr_by_id[item.0.before])
+         if item.0.before is defined else omit }}
     state: present
   vars:
+    descr_by_id: "{{ dict(firewall_rules | map(attribute='id') | zip(firewall_rules | map(attribute='descr'))) }}"
     iface_addr: >-
       {{ dict((vlans | map(attribute='descr') | list + [mgmt_interface])
            | zip((vlans | map(attribute='address') | list + [mgmt.address]))) }}
