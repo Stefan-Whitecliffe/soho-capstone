@@ -1,7 +1,7 @@
 ---
 # Creates each data VLAN on the trunk, assigns it as a pfSense interface with a static address,
 # and enables a DHCP scope. All values are data (group_vars/all.yml), so adding a VLAN is a
-# one-line change (NFR4 scalability).
+# one-line change.
 
 - name: Ensure the management VLAN exists on the trunk
   pfsensible.core.pfsense_vlan:
@@ -36,6 +36,7 @@
     label: "{{ item.descr }} {{ item.address }}/{{ item.prefixlen }}"
 
 - name: Ensure each VLAN has a DHCP scope
+  register: dhcp_result
   pfsensible.core.pfsense_dhcp_server:
     interface: "{{ item.descr }}"
     enable: true
@@ -48,3 +49,10 @@
   loop: "{{ vlans }}"
   loop_control:
     label: "{{ item.descr }} {{ item.dhcp_from }}-{{ item.dhcp_to }}"
+
+# Unbound builds its client access list when it starts. Without a restart it
+# answers REFUSED to the new VLAN subnets
+- name: Restart the DNS resolver so new VLAN subnets are allowed to query it
+  ansible.builtin.command: pfSsh.php playback svc restart unbound
+  when: dhcp_result is changed
+  changed_when: true
