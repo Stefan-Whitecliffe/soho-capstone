@@ -4,8 +4,10 @@ After=mon0-setup.service
 Requires=mon0-setup.service
 
 [Service]
+# The sub-interfaces have no IP address, so -n names the subnet to watch (otherwise arpwatch exits).
 # -d keeps arpwatch in the foreground and prints each report to stderr (journal) instead of mailing it
-ExecStart=/usr/sbin/arpwatch -d -N -i %i -f /var/lib/arpwatch/%i.dat
+ExecStartPre=/bin/sh -c "touch /var/lib/arpwatch/%i.dat"
+ExecStart=/usr/sbin/arpwatch -d -N -n 10.10.0.0/16 -i %i -f /var/lib/arpwatch/%i.dat
 Restart=on-failure
 RestartSec=5
 

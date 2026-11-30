@@ -70,33 +70,48 @@ def watch_beacons():
             emit("beacon", "sev2", line)
 
 
+def parse_arpwatch(lines):
+    """Turn arpwatch debug reports into (severity, text) tuples.
+
+    A report looks like:
+      Subject: new station (host) mon0.20       <- event keyword first, interface last
+      ip address: 10.10.20.100
+      ethernet address: 0:c:..
+      old ethernet address: 0:c:..              <- only for changes
+      timestamp: ...                             <- last field we need, emit here
+    """
+    pending = None
+    for line in lines:
+        line = line.rstrip("\n")
+        m = re.search(r"Subject:\s*(" + "|".join(ARP_EVENTS) + r")\b.*?(\S+)\s*$", line)
+        if m:
+            pending = {"event": m.group(1), "iface": m.group(2)}
+            continue
+        if pending is None:
+            continue
+        for key, pat in (("ip", r"^\s*ip address:\s*(\S+)"),
+                         ("mac", r"^\s*ethernet address:\s*(\S+)"),
+                         ("old", r"^\s*old ethernet address:\s*(\S+)")):
+            mm = re.search(pat, line)
+            if mm:
+                pending[key] = mm.group(1)
+        if re.search(r"^\s*timestamp:", line):
+            alert = pending["event"] in ("changed ethernet address", "flip flop",
+                                         "ethernet mismatch", "reused old ethernet address")
+            text = (f"event=\"{pending['event']}\" iface={pending['iface']} ip={pending.get('ip', '-')} "
+                    f"mac={pending.get('mac', '-')}")
+            if "old" in pending:
+                text += f" old_mac={pending['old']}"
+            yield ("sev1" if alert else "sev3", text)
+            pending = None
+
+
 def watch_arpwatch():
     cmd = ["journalctl", "-f", "-n", "0", "-o", "cat", "-u", "soho-arpwatch@*"]
     while True:
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, bufsize=1)
-        pending = None
-        for line in p.stdout:
-            line = line.rstrip("\n")
-            m = re.search(r"Subject:\s*(.+?)(?:\s*\((\S+)\))?\s*$", line)
-            if m and any(k in m.group(1) for k in ARP_EVENTS):
-                pending = {"event": m.group(1).strip(), "ip": m.group(2) or "-"}
-                continue
-            if pending is not None:
-                m2 = re.search(r"^\s*ethernet address:\s*(\S+)", line)
-                m3 = re.search(r"^\s*old ethernet address:\s*(\S+)", line)
-                if m2:
-                    pending["mac"] = m2.group(1)
-                if m3:
-                    pending["old"] = m3.group(1)
-                    sev = "sev1" if "changed" in pending["event"] or "flip" in pending["event"] else "sev3"
-                    emit("arpwatch", sev, f"event=\"{pending['event']}\" ip={pending['ip']} "
-                         f"mac={pending.get('mac', '-')} old_mac={pending['old']}")
-                    pending = None
-                elif "timestamp" in line:
-                    sev = "sev3" if "new station" in pending["event"] else "sev1"
-                    emit("arpwatch", sev, f"event=\"{pending['event']}\" ip={pending['ip']} "
-                         f"mac={pending.get('mac', '-')}")
-                    pending = None
+        for sev, text in parse_arpwatch(p.stdout):
+            emit("arpwatch", sev, text)
         time.sleep(3)
 
 
