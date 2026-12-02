@@ -9,3 +9,13 @@
       tags: [vlan]
     - role: FirewallRuleRole
       tags: [firewall]
+
+- name: Detection layer on the monitor node (Suricata rules from the threat model)
+  hosts: monitors
+  become: true
+  gather_facts: false
+  vars_files:
+    - vars/threat_model_mapping.yml
+  roles:
+    - role: SuricataRuleRole
+      tags: [detection]

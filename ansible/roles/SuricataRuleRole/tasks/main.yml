@@ -1,0 +1,48 @@
+---
+- name: Directories for the rules and the merged alert log
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: [/etc/suricata/soho, /var/log/soho]
+
+- name: Render local.rules from the threat model data (config-tested before it is installed)
+  ansible.builtin.template:
+    src: local.rules.j2
+    dest: /etc/suricata/soho/local.rules
+    mode: "0644"
+    validate: >-
+      suricata -T -c /etc/suricata/suricata.yaml -k none -S %s
+      --set "vars.address-groups.HOME_NET=[{{ home_net }}]"
+  notify: Restart Suricata
+
+- name: Render threshold.config (rate limits and suppress list)
+  ansible.builtin.template:
+    src: threshold.config.j2
+    dest: /etc/suricata/soho/threshold.config
+    mode: "0644"
+  notify: Restart Suricata
+
+- name: Capture NIC script
+  ansible.builtin.copy:
+    src: "{{ repo_monitor_dir }}/mon0-setup.sh"
+    dest: /usr/local/sbin/mon0-setup.sh
+    mode: "0755"
+
+- name: systemd units (capture NIC and Suricata)
+  ansible.builtin.copy:
+    src: "{{ repo_monitor_dir }}/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop: [mon0-setup.service, soho-suricata.service]
+  notify: [Reload systemd, Restart Suricata]
+
+- name: Flush handlers so the units exist before they are enabled
+  ansible.builtin.meta: flush_handlers
+
+- name: Capture NIC and Suricata enabled and running
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [mon0-setup.service, soho-suricata.service]

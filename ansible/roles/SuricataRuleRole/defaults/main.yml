@@ -1,0 +1,2 @@
+---
+repo_monitor_dir: "{{ playbook_dir }}/../monitor"   # unit files and scripts shared with the manual installers

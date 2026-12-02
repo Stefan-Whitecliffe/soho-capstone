@@ -1,0 +1,10 @@
+# Managed by Ansible (SuricataRuleRole). Rate limits (one alert per source per window) and the suppress list.
+# Tune ONLY before the 24 h clean run, never during it (NFR5).
+{% for t in threat_model if t.detection.tool == 'suricata' %}
+threshold gen_id 1, sig_id {{ t.detection.sid }}, type limit, track {{ t.detection.track }}, count 1, seconds {{ 300 if t.detection.rate_limit_only | default(false) else t.detection.seconds }}
+{% endfor %}
+
+# Known-good sources
+{% for t in threat_model if t.detection.tool == 'suricata' and t.detection.suppress_trusted | default(false) %}
+suppress gen_id 1, sig_id {{ t.detection.sid }}, track by_src, ip [{{ trusted_sources | join(',') }}]
+{% endfor %}

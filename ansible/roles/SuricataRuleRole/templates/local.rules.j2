@@ -1,0 +1,11 @@
+# Managed by Ansible (SuricataRuleRole) from vars/threat_model_mapping.yml. Do not edit by hand.
+# HOME_NET is {{ home_net }}, set on the command line by soho-suricata.service.
+{% for t in threat_model if t.detection.tool == 'suricata' %}
+
+# {{ t.detection.sid }}  {{ t.id }}: {{ t.threat }}
+{% if t.detection.rate_limit_only | default(false) %}
+alert {{ t.detection.header }} (msg:"{{ t.detection.msg }}"; {{ t.detection.options }} classtype:{{ t.detection.classtype }}; sid:{{ t.detection.sid }}; rev:1;)
+{% else %}
+alert {{ t.detection.header }} (msg:"{{ t.detection.msg }}"; {{ t.detection.options }} detection_filter:track {{ t.detection.track }}, count {{ t.detection.count }}, seconds {{ t.detection.seconds }}; classtype:{{ t.detection.classtype }}; sid:{{ t.detection.sid }}; rev:1;)
+{% endif %}
+{% endfor %}

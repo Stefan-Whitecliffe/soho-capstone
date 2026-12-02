@@ -1,0 +1,81 @@
+---
+# ThreatModelMapping: the shared data that ties each modelled threat to its preventive control
+# (FirewallRuleRole rule ids) and to its detector. SuricataRuleRole renders the Suricata rules and
+# threshold.config from the "detection" entries, so changing a number here changes the rules.
+# Align the threat ids and wording with the threat table in the Analysis and Design Report.
+home_net: "10.10.0.0/16"
+trusted_sources: ["10.10.99.10", "10.10.99.20"]   # Ansible node and monitor: suppressed for SYN-count rules
+
+threat_model:
+  - id: T1
+    threat: "Network reconnaissance (port scan)"
+    prevent: [R5, R6]
+    detection:
+      sid: 9000001
+      tool: suricata
+      msg: "SOHO 9000001 TCP SYN scan (6 SYN in 60 s)"
+      header: "tcp $HOME_NET any -> $HOME_NET any"
+      options: "flags:S,12;"
+      track: by_src
+      count: 6
+      seconds: 60
+      classtype: attempted-recon
+      suppress_trusted: true
+
+  - id: T2
+    threat: "FTP credential guessing"
+    prevent: [R5, R6]
+    detection:
+      sid: 9000002
+      tool: suricata
+      msg: "SOHO 9000002 FTP login failures (530 x5 in 60 s)"
+      header: "tcp $HOME_NET 21 -> $HOME_NET any"
+      options: 'flow:established,to_client; content:"530 "; depth:4;'
+      track: by_dst
+      count: 5
+      seconds: 60
+      classtype: attempted-user
+      suppress_trusted: false
+
+  - id: T3
+    threat: "SSH brute force"
+    prevent: [R1, R7]
+    detection:
+      sid: 9000003
+      tool: suricata
+      msg: "SOHO 9000003 SSH connection burst (5 SYN in 60 s)"
+      header: "tcp any any -> $HOME_NET 22"
+      options: "flow:to_server; flags:S,12;"
+      track: by_src
+      count: 5
+      seconds: 60
+      classtype: attempted-admin
+      suppress_trusted: true
+
+  - id: T4
+    threat: "Data exfiltration"
+    prevent: [R4, R6]
+    detection:
+      sid: 9000004
+      tool: suricata
+      msg: "SOHO 9000004 Large outbound transfer (>50 MB in one session)"
+      header: "tcp $HOME_NET any -> !$HOME_NET any"
+      options: "flow:to_server; stream_size:client,>,52428800;"   # no flow:established: the mirror sees one direction only
+      track: by_src
+      count: 1            # rate limit only: one alert per source per window
+      seconds: 300
+      classtype: policy-violation
+      suppress_trusted: false
+      rate_limit_only: true
+
+  - id: T5
+    threat: "ARP spoofing / gateway impersonation"
+    prevent: []
+    detection: {tool: arpwatch, note: "changed ethernet address on the gateway binding seeded by Ansible"}
+
+  - id: T6
+    threat: "Command-and-control beaconing"
+    prevent: [R4, R6]
+    detection:
+      tool: beacon-analyser
+      note: "EVE flow records, rolling 60 min, every 5 min, >=10 flows, mean gap >=10 s, CV <0.20"
