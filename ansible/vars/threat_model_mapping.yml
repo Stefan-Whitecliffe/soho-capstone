@@ -2,7 +2,7 @@
 # ThreatModelMapping: the shared data that ties each modelled threat to its preventive control
 # (FirewallRuleRole rule ids) and to its detector. SuricataRuleRole renders the Suricata rules and
 # threshold.config from the "detection" entries, so changing a number here changes the rules.
-# Align the threat ids and wording with the threat table in the Analysis and Design Report.
+
 home_net: "10.10.0.0/16"
 trusted_sources: ["10.10.99.10", "10.10.99.20"]   # Ansible node and monitor: suppressed for SYN-count rules
 
